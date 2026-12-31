@@ -52,8 +52,21 @@ export const ARCHIVE_EXTENSIONS = new Set(["zip", "7z", "rar"])
 const SC_EXTENSIONS = new Set(["sc", "chs", "zh-hans", "zh-cn", "cn", "gb", "zh-chs", "zhs", "zho", "chi", "chn", "zh"])
 const TC_EXTENSIONS = new Set(["tc", "cht", "zh-hant", "zh-tw", "zh-hk", "tw", "hk", "big5", "zh-cht", "zht"])
 
+function getVideoExtensions(extra) {
+  const extensions = new Set(VIDEO_EXTENSIONS)
+  if (typeof extra !== "string") return extensions
+
+  for (const part of extra.split(/[,，|]/)) {
+    const ext = part.trim().replace(/^\./, "").toLowerCase()
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(ext) || SUBTITLE_EXTENSIONS.has(ext) || ARCHIVE_EXTENSIONS.has(ext)) continue
+    extensions.add(ext)
+  }
+  return extensions
+}
+
 export async function detectFiles(paths, fileList, archiveList) {
   const config = await useConfigStore.getState().getConfig()
+  const videoExtensions = getVideoExtensions(config.extra_video_extensions)
   const newFiles = { video: [], sc: [], tc: [] }
   const allFiles = []
   const archives = []
@@ -74,7 +87,7 @@ export async function detectFiles(paths, fileList, archiveList) {
   }
 
   const isRecognizedExtension = (ext) =>
-    VIDEO_EXTENSIONS.has(ext) || SUBTITLE_EXTENSIONS.has(ext) || ARCHIVE_EXTENSIONS.has(ext)
+    videoExtensions.has(ext) || SUBTITLE_EXTENSIONS.has(ext) || ARCHIVE_EXTENSIONS.has(ext)
 
   const rootItems = []
   for (const path of paths) {
@@ -115,7 +128,7 @@ export async function detectFiles(paths, fileList, archiveList) {
       }
 
       try {
-        const directoryFiles = await collectDirectoryFiles(path, config.detect_folder_recursively)
+        const directoryFiles = await collectDirectoryFiles(path, config.detect_folder_recursively, videoExtensions)
         for (const file of directoryFiles) {
           addFile(file)
         }
@@ -180,7 +193,7 @@ export async function detectFiles(paths, fileList, archiveList) {
       if (base.startsWith(".") || path.includes("__MACOSX")) return
 
       const ext = (await extname(path).catch(() => "")).toLowerCase()
-      if (VIDEO_EXTENSIONS.has(ext)) {
+      if (videoExtensions.has(ext)) {
         // 应用视频排除规则
         if (excludeVideoRegex?.test(base)) {
           excludedCount++
@@ -220,7 +233,7 @@ export async function detectFiles(paths, fileList, archiveList) {
   }
 }
 
-async function collectDirectoryFiles(directoryPath, recursive) {
+async function collectDirectoryFiles(directoryPath, recursive, videoExtensions) {
   const files = []
   const entries = (await readDir(directoryPath)).sort((a, b) =>
     a.name.localeCompare(b.name, "zh-CN", { numeric: true }),
@@ -232,9 +245,9 @@ async function collectDirectoryFiles(directoryPath, recursive) {
     const entryPath = await join(directoryPath, entry.name)
     if (entry.isFile) {
       const ext = (await extname(entryPath).catch(() => "")).toLowerCase()
-      if (VIDEO_EXTENSIONS.has(ext) || SUBTITLE_EXTENSIONS.has(ext)) files.push(entryPath)
+      if (videoExtensions.has(ext) || SUBTITLE_EXTENSIONS.has(ext)) files.push(entryPath)
     } else if (entry.isDirectory && recursive) {
-      files.push(...(await collectDirectoryFiles(entryPath, recursive)))
+      files.push(...(await collectDirectoryFiles(entryPath, recursive, videoExtensions)))
     }
   }
 

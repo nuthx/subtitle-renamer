@@ -2,6 +2,7 @@ import {
   CopyIcon,
   FileArchiveIcon,
   FileDashedIcon,
+  FileVideoIcon,
   FolderSimpleDashedIcon,
   FoldersIcon,
   GlobeIcon,
@@ -57,6 +58,22 @@ export function RenameSetting() {
       >
         <Switch checked={config?.skip_folder_mixed} onChange={(checked) => saveConfig("skip_folder_mixed", checked)} />
       </SettingsItem>
+
+      <SettingsCard>
+        <SettingsItem
+          title="额外视频扩展名"
+          subtitle="多个扩展名用逗号分隔，可带点号。字幕和压缩包仍按原类型识别"
+          icon={<FileVideoIcon />}
+        >
+          <Input
+            aria-label="额外视频扩展名"
+            value={config.extra_video_extensions}
+            onChange={(e) => saveConfig("extra_video_extensions", e.target.value)}
+            placeholder="例如 strm, m3u8"
+            className="w-72"
+          />
+        </SettingsItem>
+      </SettingsCard>
 
       <SettingsCard>
         <SettingsItem
